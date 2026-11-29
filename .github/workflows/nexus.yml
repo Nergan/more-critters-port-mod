@@ -1,0 +1,29 @@
+name: Publish to Nexus
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  nexus:
+    if: ${ github.server_url == 'https://github.com' && (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success') }
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${ github.event.workflow_run.head_sha || github.sha }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Upload the GitHub release jars
+        env:
+          NEXUSMODS_API_KEY: ${ secrets.NEXUSMODS_API_KEY }
+          NEXUS_PAGE: "1556"
+          NEXUS_PREFIX: "more_critters-"
+          GH_TOKEN: ${ github.token }
+        run: python3 .github/scripts/publish-nexus.py
